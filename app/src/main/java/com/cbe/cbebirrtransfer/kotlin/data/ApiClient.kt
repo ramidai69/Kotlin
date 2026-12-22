@@ -14,7 +14,7 @@ import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /**
- * Pure HTTPS client talking to your Next.js backend (/api/*).
+ * Pure HTTPS client talking to your Next.js backend (/api/...).
  * No secret API keys live in this APK — all keys stay exclusively on the server.
  */
 object ApiClient {
