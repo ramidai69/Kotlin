@@ -46,7 +46,7 @@ jobs:
           set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
           set -o pipefail
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "platforms;android-35" "build-tools;34.0.0"
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
@@ -85,7 +85,21 @@ jobs:
       - name: Build Release APK
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || secrets.API_BASE_URL }}
-        run: gradle assembleRelease --no-daemon --stacktrace --console=plain
+        run: |
+          set +e
+          gradle assembleRelease --no-daemon --console=plain > build.log 2>&1
+          STATUS=$?
+          set -e
+          if [ $STATUS -ne 0 ]; then
+            echo "========== EXACT GRADLE ERRORS =========="
+            grep -nE "^(e: |FAILURE:|> |Caused by:|Execution failed)" build.log | head -n 60 || true
+            echo "========== FAILURE BLOCK =========="
+            awk '/\* What went wrong:/{flag=1;count=0} flag{print; count++; if(count>25) flag=0}' build.log || true
+            echo "========== TAIL OF BUILD LOG =========="
+            tail -n 30 build.log
+            exit $STATUS
+          fi
+          tail -n 15 build.log
 
       - name: Prepare Release Asset
         run: |

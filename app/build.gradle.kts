@@ -21,7 +21,7 @@ val keyPass: String? = System.getenv("ANDROID_KEY_PASSWORD")
 
 android {
     namespace = "com.cbe.cbebirrtransfer.kotlin"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.cbe.cbebirrtransfer.kt"
