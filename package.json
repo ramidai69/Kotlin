@@ -1,0 +1,12 @@
+{
+  "name": "cbebirr-plus-kotlin",
+  "version": "2.0.0",
+  "private": true,
+  "description": "CBEBirr Plus native Kotlin + Jetpack Compose Android project (built via GitHub Actions)",
+  "scripts": {
+    "dev": "node -e \"const http=require('http');const port=Number(process.env.PORT||3000);const html='<!doctype html><html><head><meta charset=utf-8><meta name=viewport content=width=device-width,initial-scale=1><title>CBEBirr Plus Kotlin</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#3a0a3d;font-family:system-ui,sans-serif;color:#fff;padding:24px}.card{max-width:480px;background:#fff;color:#1f1724;border-radius:18px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.3)}h1{margin:0 0 8px;color:#7a1c7d;font-size:22px}p{line-height:1.6;margin:8px 0;color:#4e4556;font-size:14px}code{background:#f6ecfa;color:#561059;padding:2px 6px;border-radius:6px;font-size:13px}.ok{display:inline-block;background:#e6f6ee;color:#138a53;font-weight:700;padding:4px 10px;border-radius:999px;font-size:12px;margin-bottom:12px}</style></head><body><div class=card><span class=ok>Ready for GitHub Actions</span><h1>CBEBirr Plus — Native Kotlin</h1><p>This workspace contains a standalone <strong>Kotlin + Jetpack Compose</strong> Android project. Android APKs are compiled by GitHub Actions (not the web preview).</p><p>Push this repository to GitHub, set <code>API_BASE_URL</code> in Actions variables/secrets, and download <code>CBEBirrPlus-Kotlin.apk</code> from Releases.</p><p>ይህ ፕሮጀክት ለ GitHub push ዝግጁ ነው። ወደ አዲስ repo push አድርገው APK በ GitHub Actions ያውርዱ።</p></div></body></html>';http.createServer((_,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html);}).listen(port,'0.0.0.0',()=>console.log('Kotlin workspace ready on port '+port));\"",
+    "build": "echo 'Native Android Kotlin project — compiled by GitHub Actions (.github/workflows/build-apk.yml)'",
+    "start": "npm run dev",
+    "lint": "echo 'Native Android Kotlin project — no JS/TS files to lint'"
+  }
+}

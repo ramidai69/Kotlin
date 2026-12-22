@@ -1,0 +1,98 @@
+name: Build Kotlin Release APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release-apk:
+    name: Build CBEBirr Plus (Kotlin) Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 34 platform & build-tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Prepare signing keystore
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "Using repository secret keystore."
+          else
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/release.jks" \
+              -alias cbekey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass cbebank123 -keypass cbebank123 \
+              -dname "CN=CBEBirrPlusKotlin, OU=Mobile, O=CBE, L=AddisAbaba, C=ET"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=cbebank123" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=cbekey" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=cbebank123" >> "$GITHUB_ENV"
+            echo "Using generated signing keystore."
+          fi
+
+      - name: Build Release APK
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL || secrets.API_BASE_URL }}
+        run: gradle assembleRelease --no-daemon --stacktrace --console=plain
+
+      - name: Prepare Release Asset
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/CBEBirrPlus-Kotlin.apk
+          ls -lh dist/CBEBirrPlus-Kotlin.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CBEBirrPlus-Kotlin-APK
+          path: dist/CBEBirrPlus-Kotlin.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v2.0.${{ github.run_number }}"
+          gh release create "$TAG" dist/CBEBirrPlus-Kotlin.apk \
+            --title "CBEBirr Plus Kotlin $TAG" \
+            --notes "Native Kotlin + Jetpack Compose release APK built from run #${{ github.run_number }}." \
+            --latest || \
+          gh release upload "$TAG" dist/CBEBirrPlus-Kotlin.apk --clobber
