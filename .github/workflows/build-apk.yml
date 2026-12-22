@@ -91,15 +91,16 @@ jobs:
           STATUS=$?
           set -e
           if [ $STATUS -ne 0 ]; then
-            echo "========== EXACT GRADLE ERRORS =========="
-            grep -nE "^(e: |FAILURE:|> |Caused by:|Execution failed)" build.log | head -n 60 || true
-            echo "========== FAILURE BLOCK =========="
-            awk '/\* What went wrong:/{flag=1;count=0} flag{print; count++; if(count>25) flag=0}' build.log || true
-            echo "========== TAIL OF BUILD LOG =========="
-            tail -n 30 build.log
+            ERRS=$(grep -E "^e: " build.log | sed "s|file://$PWD/||g" | head -n 20 || true)
+            if [ -n "$ERRS" ]; then
+              echo "=== KOTLIN COMPILE ERRORS ==="
+              echo "$ERRS"
+            else
+              awk '/\* What went wrong:/{flag=1;count=0} flag{print; count++; if(count>18) flag=0}' build.log || tail -n 20 build.log
+            fi
             exit $STATUS
           fi
-          tail -n 15 build.log
+          tail -n 10 build.log
 
       - name: Prepare Release Asset
         run: |
