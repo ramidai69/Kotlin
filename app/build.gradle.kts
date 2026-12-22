@@ -29,6 +29,7 @@ android {
         targetSdk = 34
         versionCode = 2000 + ciRunNumber
         versionName = "2.0.$ciRunNumber"
+        resourceConfigurations += listOf("en", "am")
 
         buildConfigField("String", "API_BASE_URL", "\"$escapedApiBase\"")
         buildConfigField("String", "APP_VERSION_NAME", "\"2.0.$ciRunNumber\"")
@@ -47,8 +48,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
